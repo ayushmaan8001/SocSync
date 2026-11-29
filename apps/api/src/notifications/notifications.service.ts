@@ -1,0 +1,6 @@
+import{Inject,Injectable,NotFoundException}from'@nestjs/common';import{and,desc,eq}from'drizzle-orm';import type{NodePgDatabase}from'drizzle-orm/node-postgres';import{AuthorizationPrincipal}from'../auth/auth.schemas.js';import{DRIZZLE_DB}from'../database/database.module.js';import * as s from'../database/schema/index.js';type Db=NodePgDatabase<typeof s>;
+@Injectable()export class NotificationsService{constructor(@Inject(DRIZZLE_DB)private readonly db:Db){}
+ async list(p:AuthorizationPrincipal,limit:number,offset:number){const rows=await this.db.select().from(s.notifications).where(and(eq(s.notifications.societyId,p.societyId),eq(s.notifications.recipientMembershipId,p.membershipId))).orderBy(desc(s.notifications.createdAt)).limit(limit+1).offset(offset);return{items:rows.slice(0,limit),limit,offset,hasMore:rows.length>limit};}
+ async read(p:AuthorizationPrincipal,id:string){const[row]=await this.db.update(s.notifications).set({readAt:new Date()}).where(and(eq(s.notifications.societyId,p.societyId),eq(s.notifications.recipientMembershipId,p.membershipId),eq(s.notifications.id,id))).returning({id:s.notifications.id,readAt:s.notifications.readAt});if(!row)throw new NotFoundException('Notification not found');return row;}
+}
+

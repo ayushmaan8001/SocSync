@@ -1,0 +1,33 @@
+{
+  "name": "socsync",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "scripts": {
+    "dev": "node scripts/workspace.mjs dev",
+    "build": "node scripts/workspace.mjs build",
+    "lint": "eslint .",
+    "typecheck": "node scripts/workspace.mjs typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "db:generate": "node scripts/workspace.mjs db:generate",
+    "db:migrate": "node scripts/workspace.mjs db:migrate",
+    "db:seed": "node scripts/workspace.mjs db:seed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/redis": "^12.2.2",
+    "@types/node": "^26.0.0",
+    "eslint": "^9.0.0",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "supertest": "^7.1.0",
+    "typescript": "^6.0.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^4.0.0"
+  }
+}

@@ -1,0 +1,3613 @@
+{
+  "id": "e25295b2-ea7c-420e-a07a-4340ce0ec797",
+  "prevId": "2720c8de-8008-4f70-ad38-4200764bc4fe",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.amenities": {
+      "name": "amenities",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "opening_time": {
+          "name": "opening_time",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "closing_time": {
+          "name": "closing_time",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "restricted_hours": {
+          "name": "restricted_hours",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "off_hours_fee_paise": {
+          "name": "off_hours_fee_paise",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "booking_mode": {
+          "name": "booking_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'reservation'"
+        },
+        "resident_identity_visibility": {
+          "name": "resident_identity_visibility",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'hidden'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "amenities_society_id_societies_id_fk": {
+          "name": "amenities_society_id_societies_id_fk",
+          "tableFrom": "amenities",
+          "tableTo": "societies",
+          "columnsFrom": [
+            "society_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "amenity_name_unique": {
+          "name": "amenity_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "name"
+          ]
+        },
+        "amenities_society_id_id_unique": {
+          "name": "amenities_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "amenity_fee_check": {
+          "name": "amenity_fee_check",
+          "value": "\"amenities\".\"off_hours_fee_paise\" >= 0"
+        },
+        "amenity_identity_check": {
+          "name": "amenity_identity_check",
+          "value": "\"amenities\".\"resident_identity_visibility\" in ('hidden', 'visible')"
+        },
+        "amenity_booking_mode_check": {
+          "name": "amenity_booking_mode_check",
+          "value": "\"amenities\".\"booking_mode\" in ('reservation', 'open_use')"
+        },
+        "amenity_hours_order_check": {
+          "name": "amenity_hours_order_check",
+          "value": "\"amenities\".\"closing_time\" > \"amenities\".\"opening_time\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.amenity_bookings": {
+      "name": "amenity_bookings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amenity_id": {
+          "name": "amenity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "booked_by_membership_id": {
+          "name": "booked_by_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fee_paise": {
+          "name": "fee_paise",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'confirmed'"
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "amenity_booking_calendar_idx": {
+          "name": "amenity_booking_calendar_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "amenity_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "starts_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "amenity_booking_amenity_fk": {
+          "name": "amenity_booking_amenity_fk",
+          "tableFrom": "amenity_bookings",
+          "tableTo": "amenities",
+          "columnsFrom": [
+            "society_id",
+            "amenity_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "amenity_booking_member_fk": {
+          "name": "amenity_booking_member_fk",
+          "tableFrom": "amenity_bookings",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "booked_by_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "amenity_booking_idempotency_unique": {
+          "name": "amenity_booking_idempotency_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "booked_by_membership_id",
+            "idempotency_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "amenity_booking_window_check": {
+          "name": "amenity_booking_window_check",
+          "value": "\"amenity_bookings\".\"ends_at\" > \"amenity_bookings\".\"starts_at\""
+        },
+        "amenity_booking_fee_check": {
+          "name": "amenity_booking_fee_check",
+          "value": "\"amenity_bookings\".\"fee_paise\" >= 0"
+        },
+        "amenity_booking_status_check": {
+          "name": "amenity_booking_status_check",
+          "value": "\"amenity_bookings\".\"status\" in ('confirmed', 'cancelled')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.announcement_audiences": {
+      "name": "announcement_audiences",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "announcement_id": {
+          "name": "announcement_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scope_type": {
+          "name": "scope_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tower_id": {
+          "name": "tower_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "floor_id": {
+          "name": "floor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "announcement_audiences_announcement_fk": {
+          "name": "announcement_audiences_announcement_fk",
+          "tableFrom": "announcement_audiences",
+          "tableTo": "announcements",
+          "columnsFrom": [
+            "society_id",
+            "announcement_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "announcement_audiences_tower_fk": {
+          "name": "announcement_audiences_tower_fk",
+          "tableFrom": "announcement_audiences",
+          "tableTo": "towers",
+          "columnsFrom": [
+            "society_id",
+            "tower_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "announcement_audiences_floor_fk": {
+          "name": "announcement_audiences_floor_fk",
+          "tableFrom": "announcement_audiences",
+          "tableTo": "floors",
+          "columnsFrom": [
+            "society_id",
+            "tower_id",
+            "floor_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "tower_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "announcement_audiences_scope_check": {
+          "name": "announcement_audiences_scope_check",
+          "value": "\n    (\"announcement_audiences\".\"scope_type\" = 'society' and \"announcement_audiences\".\"tower_id\" is null and \"announcement_audiences\".\"floor_id\" is null)\n    or (\"announcement_audiences\".\"scope_type\" = 'tower' and \"announcement_audiences\".\"tower_id\" is not null and \"announcement_audiences\".\"floor_id\" is null)\n    or (\"announcement_audiences\".\"scope_type\" = 'floor' and \"announcement_audiences\".\"tower_id\" is not null and \"announcement_audiences\".\"floor_id\" is not null)\n  "
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.announcements": {
+      "name": "announcements",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "publisher_membership_id": {
+          "name": "publisher_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'published'"
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_hash": {
+          "name": "request_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "announcements_published_idx": {
+          "name": "announcements_published_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "published_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "announcements_society_id_societies_id_fk": {
+          "name": "announcements_society_id_societies_id_fk",
+          "tableFrom": "announcements",
+          "tableTo": "societies",
+          "columnsFrom": [
+            "society_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "announcements_publisher_fk": {
+          "name": "announcements_publisher_fk",
+          "tableFrom": "announcements",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "publisher_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "announcements_society_id_id_unique": {
+          "name": "announcements_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        },
+        "announcements_idempotency_unique": {
+          "name": "announcements_idempotency_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "publisher_membership_id",
+            "idempotency_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "announcements_status_check": {
+          "name": "announcements_status_check",
+          "value": "\"announcements\".\"status\" in ('published', 'cancelled')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.audit_records": {
+      "name": "audit_records",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_membership_id": {
+          "name": "actor_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resource_type": {
+          "name": "resource_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resource_id": {
+          "name": "resource_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "audit_society_time_idx": {
+          "name": "audit_society_time_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "audit_records_society_id_societies_id_fk": {
+          "name": "audit_records_society_id_societies_id_fk",
+          "tableFrom": "audit_records",
+          "tableTo": "societies",
+          "columnsFrom": [
+            "society_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "audit_actor_fk": {
+          "name": "audit_actor_fk",
+          "tableFrom": "audit_records",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "actor_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.complaint_comments": {
+      "name": "complaint_comments",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "complaint_id": {
+          "name": "complaint_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_membership_id": {
+          "name": "author_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "visibility": {
+          "name": "visibility",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'resident'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "complaint_comments_thread_idx": {
+          "name": "complaint_comments_thread_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "complaint_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "complaint_comments_complaint_fk": {
+          "name": "complaint_comments_complaint_fk",
+          "tableFrom": "complaint_comments",
+          "tableTo": "complaints",
+          "columnsFrom": [
+            "society_id",
+            "complaint_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "complaint_comments_author_fk": {
+          "name": "complaint_comments_author_fk",
+          "tableFrom": "complaint_comments",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "author_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "complaint_comments_society_id_id_unique": {
+          "name": "complaint_comments_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "complaint_comments_visibility_check": {
+          "name": "complaint_comments_visibility_check",
+          "value": "\"complaint_comments\".\"visibility\" in ('resident', 'internal')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.complaint_feedback": {
+      "name": "complaint_feedback",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "complaint_id": {
+          "name": "complaint_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "submitter_membership_id": {
+          "name": "submitter_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rating": {
+          "name": "rating",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "comment": {
+          "name": "comment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "complaint_feedback_complaint_fk": {
+          "name": "complaint_feedback_complaint_fk",
+          "tableFrom": "complaint_feedback",
+          "tableTo": "complaints",
+          "columnsFrom": [
+            "society_id",
+            "complaint_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "complaint_feedback_submitter_fk": {
+          "name": "complaint_feedback_submitter_fk",
+          "tableFrom": "complaint_feedback",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "submitter_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "complaint_feedback_one_per_submitter": {
+          "name": "complaint_feedback_one_per_submitter",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "complaint_id",
+            "submitter_membership_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "complaint_feedback_rating_check": {
+          "name": "complaint_feedback_rating_check",
+          "value": "\"complaint_feedback\".\"rating\" between 1 and 5"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.complaint_status_history": {
+      "name": "complaint_status_history",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "complaint_id": {
+          "name": "complaint_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_status": {
+          "name": "from_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "to_status": {
+          "name": "to_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_membership_id": {
+          "name": "actor_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "complaint_status_history_idx": {
+          "name": "complaint_status_history_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "complaint_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "changed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "complaint_status_history_complaint_fk": {
+          "name": "complaint_status_history_complaint_fk",
+          "tableFrom": "complaint_status_history",
+          "tableTo": "complaints",
+          "columnsFrom": [
+            "society_id",
+            "complaint_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "complaint_status_history_actor_fk": {
+          "name": "complaint_status_history_actor_fk",
+          "tableFrom": "complaint_status_history",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "actor_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "complaint_status_history_society_id_id_unique": {
+          "name": "complaint_status_history_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.complaints": {
+      "name": "complaints",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ticket_number": {
+          "name": "ticket_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "submitter_membership_id": {
+          "name": "submitter_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit_id": {
+          "name": "unit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "visibility": {
+          "name": "visibility",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "identity_visibility": {
+          "name": "identity_visibility",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'show'"
+        },
+        "audience_tower_id": {
+          "name": "audience_tower_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "audience_floor_id": {
+          "name": "audience_floor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'submitted'"
+        },
+        "assigned_to_membership_id": {
+          "name": "assigned_to_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "submitted_at": {
+          "name": "submitted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "resolved_at": {
+          "name": "resolved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_hash": {
+          "name": "request_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "complaints_society_status_idx": {
+          "name": "complaints_society_status_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "submitted_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "complaints_submitter_idx": {
+          "name": "complaints_submitter_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "submitter_membership_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "submitted_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "complaints_society_id_societies_id_fk": {
+          "name": "complaints_society_id_societies_id_fk",
+          "tableFrom": "complaints",
+          "tableTo": "societies",
+          "columnsFrom": [
+            "society_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "complaints_submitter_fk": {
+          "name": "complaints_submitter_fk",
+          "tableFrom": "complaints",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "submitter_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "complaints_unit_fk": {
+          "name": "complaints_unit_fk",
+          "tableFrom": "complaints",
+          "tableTo": "units",
+          "columnsFrom": [
+            "society_id",
+            "unit_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "complaints_assignee_fk": {
+          "name": "complaints_assignee_fk",
+          "tableFrom": "complaints",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "assigned_to_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "complaints_audience_tower_fk": {
+          "name": "complaints_audience_tower_fk",
+          "tableFrom": "complaints",
+          "tableTo": "towers",
+          "columnsFrom": [
+            "society_id",
+            "audience_tower_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "complaints_audience_floor_fk": {
+          "name": "complaints_audience_floor_fk",
+          "tableFrom": "complaints",
+          "tableTo": "floors",
+          "columnsFrom": [
+            "society_id",
+            "audience_tower_id",
+            "audience_floor_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "tower_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "complaints_society_id_id_unique": {
+          "name": "complaints_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        },
+        "complaints_ticket_unique": {
+          "name": "complaints_ticket_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "ticket_number"
+          ]
+        },
+        "complaints_idempotency_unique": {
+          "name": "complaints_idempotency_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "submitter_membership_id",
+            "idempotency_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "complaints_visibility_check": {
+          "name": "complaints_visibility_check",
+          "value": "\"complaints\".\"visibility\" in ('private', 'society', 'area')"
+        },
+        "complaints_identity_check": {
+          "name": "complaints_identity_check",
+          "value": "\"complaints\".\"identity_visibility\" in ('show', 'hide')"
+        },
+        "complaints_status_check": {
+          "name": "complaints_status_check",
+          "value": "\"complaints\".\"status\" in ('submitted', 'assigned', 'in_progress', 'resolved', 'reopened', 'closed')"
+        },
+        "complaints_area_scope_check": {
+          "name": "complaints_area_scope_check",
+          "value": "\n    (\"complaints\".\"visibility\" in ('private', 'society') and \"complaints\".\"audience_tower_id\" is null and \"complaints\".\"audience_floor_id\" is null)\n    or (\"complaints\".\"visibility\" = 'area' and \"complaints\".\"audience_tower_id\" is not null)\n  "
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.finance_visibility_settings": {
+      "name": "finance_visibility_settings",
+      "schema": "",
+      "columns": {
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "aggregate_visibility": {
+          "name": "aggregate_visibility",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'hidden'"
+        },
+        "society_fund_visible": {
+          "name": "society_fund_visible",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by_membership_id": {
+          "name": "updated_by_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "finance_visibility_settings_society_id_societies_id_fk": {
+          "name": "finance_visibility_settings_society_id_societies_id_fk",
+          "tableFrom": "finance_visibility_settings",
+          "tableTo": "societies",
+          "columnsFrom": [
+            "society_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "finance_visibility_updater_fk": {
+          "name": "finance_visibility_updater_fk",
+          "tableFrom": "finance_visibility_settings",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "updated_by_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "finance_visibility_aggregate_check": {
+          "name": "finance_visibility_aggregate_check",
+          "value": "\"finance_visibility_settings\".\"aggregate_visibility\" in ('overall', 'tower', 'both', 'hidden')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.floors": {
+      "name": "floors",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tower_id": {
+          "name": "tower_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "floors_tower_fk": {
+          "name": "floors_tower_fk",
+          "tableFrom": "floors",
+          "tableTo": "towers",
+          "columnsFrom": [
+            "society_id",
+            "tower_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "floors_society_id_tower_id_id_unique": {
+          "name": "floors_society_id_tower_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "tower_id",
+            "id"
+          ]
+        },
+        "floors_tower_label_unique": {
+          "name": "floors_tower_label_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "tower_id",
+            "label"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.household_members": {
+      "name": "household_members",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit_id": {
+          "name": "unit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "relationship": {
+          "name": "relationship",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_by_membership_id": {
+          "name": "added_by_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "request_hash": {
+          "name": "request_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "household_members_unit_idx": {
+          "name": "household_members_unit_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "unit_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "household_members_unit_fk": {
+          "name": "household_members_unit_fk",
+          "tableFrom": "household_members",
+          "tableTo": "units",
+          "columnsFrom": [
+            "society_id",
+            "unit_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "household_members_added_by_fk": {
+          "name": "household_members_added_by_fk",
+          "tableFrom": "household_members",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "added_by_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "household_members_society_id_id_unique": {
+          "name": "household_members_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        },
+        "household_members_idempotency_unique": {
+          "name": "household_members_idempotency_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "added_by_membership_id",
+            "idempotency_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.maintenance_ledger_entries": {
+      "name": "maintenance_ledger_entries",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit_id": {
+          "name": "unit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tower_id": {
+          "name": "tower_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_paise": {
+          "name": "amount_paise",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "external_reference": {
+          "name": "external_reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_membership_id": {
+          "name": "created_by_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "maintenance_entry_report_idx": {
+          "name": "maintenance_entry_report_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tower_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "maintenance_ledger_entries_society_id_societies_id_fk": {
+          "name": "maintenance_ledger_entries_society_id_societies_id_fk",
+          "tableFrom": "maintenance_ledger_entries",
+          "tableTo": "societies",
+          "columnsFrom": [
+            "society_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "maintenance_entry_unit_fk": {
+          "name": "maintenance_entry_unit_fk",
+          "tableFrom": "maintenance_ledger_entries",
+          "tableTo": "units",
+          "columnsFrom": [
+            "society_id",
+            "unit_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "maintenance_entry_tower_fk": {
+          "name": "maintenance_entry_tower_fk",
+          "tableFrom": "maintenance_ledger_entries",
+          "tableTo": "towers",
+          "columnsFrom": [
+            "society_id",
+            "tower_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "maintenance_entry_actor_fk": {
+          "name": "maintenance_entry_actor_fk",
+          "tableFrom": "maintenance_ledger_entries",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "created_by_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "maintenance_entry_idempotency_unique": {
+          "name": "maintenance_entry_idempotency_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "created_by_membership_id",
+            "idempotency_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "maintenance_entry_kind_check": {
+          "name": "maintenance_entry_kind_check",
+          "value": "\"maintenance_ledger_entries\".\"kind\" in ('assessed', 'collected', 'expense')"
+        },
+        "maintenance_entry_amount_check": {
+          "name": "maintenance_entry_amount_check",
+          "value": "\"maintenance_ledger_entries\".\"amount_paise\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.membership_role_assignments": {
+      "name": "membership_role_assignments",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "membership_id": {
+          "name": "membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role_id": {
+          "name": "role_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "scope_type": {
+          "name": "scope_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'society'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "membership_role_assignments_membership_fk": {
+          "name": "membership_role_assignments_membership_fk",
+          "tableFrom": "membership_role_assignments",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "membership_role_assignments_role_fk": {
+          "name": "membership_role_assignments_role_fk",
+          "tableFrom": "membership_role_assignments",
+          "tableTo": "society_roles",
+          "columnsFrom": [
+            "society_id",
+            "role_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "membership_role_assignments_society_id_id_unique": {
+          "name": "membership_role_assignments_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        },
+        "membership_role_assignments_unique": {
+          "name": "membership_role_assignments_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "membership_id",
+            "role_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "membership_role_assignments_status_check": {
+          "name": "membership_role_assignments_status_check",
+          "value": "\"membership_role_assignments\".\"status\" in ('active', 'revoked')"
+        },
+        "membership_role_assignments_scope_check": {
+          "name": "membership_role_assignments_scope_check",
+          "value": "\"membership_role_assignments\".\"scope_type\" in ('society', 'tower', 'floor', 'unit')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.notifications": {
+      "name": "notifications",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_membership_id": {
+          "name": "recipient_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resource_type": {
+          "name": "resource_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resource_id": {
+          "name": "resource_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "notification_inbox_idx": {
+          "name": "notification_inbox_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "recipient_membership_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "notification_recipient_fk": {
+          "name": "notification_recipient_fk",
+          "tableFrom": "notifications",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "recipient_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.platform_metadata": {
+      "name": "platform_metadata",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.role_permissions": {
+      "name": "role_permissions",
+      "schema": "",
+      "columns": {
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role_id": {
+          "name": "role_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "permission_code": {
+          "name": "permission_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "role_permissions_role_fk": {
+          "name": "role_permissions_role_fk",
+          "tableFrom": "role_permissions",
+          "tableTo": "society_roles",
+          "columnsFrom": [
+            "society_id",
+            "role_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "role_permissions_pk": {
+          "name": "role_permissions_pk",
+          "columns": [
+            "society_id",
+            "role_id",
+            "permission_code"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.societies": {
+      "name": "societies",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "timezone": {
+          "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Asia/Kolkata'"
+        },
+        "currency_code": {
+          "name": "currency_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'INR'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "societies_slug_unique": {
+          "name": "societies_slug_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "slug"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "societies_status_check": {
+          "name": "societies_status_check",
+          "value": "\"societies\".\"status\" in ('active', 'suspended')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.society_memberships": {
+      "name": "society_memberships",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "member_type": {
+          "name": "member_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "society_memberships_user_idx": {
+          "name": "society_memberships_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "society_memberships_society_id_societies_id_fk": {
+          "name": "society_memberships_society_id_societies_id_fk",
+          "tableFrom": "society_memberships",
+          "tableTo": "societies",
+          "columnsFrom": [
+            "society_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "society_memberships_user_id_users_id_fk": {
+          "name": "society_memberships_user_id_users_id_fk",
+          "tableFrom": "society_memberships",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "society_memberships_society_id_id_unique": {
+          "name": "society_memberships_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        },
+        "society_memberships_society_user_unique": {
+          "name": "society_memberships_society_user_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "user_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "society_memberships_status_check": {
+          "name": "society_memberships_status_check",
+          "value": "\"society_memberships\".\"status\" in ('active', 'suspended', 'ended')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.society_roles": {
+      "name": "society_roles",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_system_role": {
+          "name": "is_system_role",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "society_roles_society_id_societies_id_fk": {
+          "name": "society_roles_society_id_societies_id_fk",
+          "tableFrom": "society_roles",
+          "tableTo": "societies",
+          "columnsFrom": [
+            "society_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "society_roles_society_id_id_unique": {
+          "name": "society_roles_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        },
+        "society_roles_society_code_unique": {
+          "name": "society_roles_society_code_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.towers": {
+      "name": "towers",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "towers_society_id_societies_id_fk": {
+          "name": "towers_society_id_societies_id_fk",
+          "tableFrom": "towers",
+          "tableTo": "societies",
+          "columnsFrom": [
+            "society_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "towers_society_id_id_unique": {
+          "name": "towers_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        },
+        "towers_society_code_unique": {
+          "name": "towers_society_code_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.unit_occupancies": {
+      "name": "unit_occupancies",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit_id": {
+          "name": "unit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "membership_id": {
+          "name": "membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "relationship": {
+          "name": "relationship",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "valid_from": {
+          "name": "valid_from",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "valid_until": {
+          "name": "valid_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "unit_occupancies_unit_fk": {
+          "name": "unit_occupancies_unit_fk",
+          "tableFrom": "unit_occupancies",
+          "tableTo": "units",
+          "columnsFrom": [
+            "society_id",
+            "unit_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "unit_occupancies_membership_fk": {
+          "name": "unit_occupancies_membership_fk",
+          "tableFrom": "unit_occupancies",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "unit_occupancies_society_id_id_unique": {
+          "name": "unit_occupancies_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        },
+        "unit_occupancies_unit_member_unique": {
+          "name": "unit_occupancies_unit_member_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "unit_id",
+            "membership_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "unit_occupancies_relationship_check": {
+          "name": "unit_occupancies_relationship_check",
+          "value": "\"unit_occupancies\".\"relationship\" in ('owner', 'tenant')"
+        },
+        "unit_occupancies_status_check": {
+          "name": "unit_occupancies_status_check",
+          "value": "\"unit_occupancies\".\"status\" in ('active', 'ended')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.units": {
+      "name": "units",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tower_id": {
+          "name": "tower_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "floor_id": {
+          "name": "floor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit_number": {
+          "name": "unit_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "units_society_floor_idx": {
+          "name": "units_society_floor_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "floor_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "units_floor_fk": {
+          "name": "units_floor_fk",
+          "tableFrom": "units",
+          "tableTo": "floors",
+          "columnsFrom": [
+            "society_id",
+            "tower_id",
+            "floor_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "tower_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "units_society_id_id_unique": {
+          "name": "units_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        },
+        "units_tower_number_unique": {
+          "name": "units_tower_number_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "tower_id",
+            "unit_number"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.users": {
+      "name": "users",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone_number": {
+          "name": "phone_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "last_login_at": {
+          "name": "last_login_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "users_email_unique": {
+          "name": "users_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "users_status_check": {
+          "name": "users_status_check",
+          "value": "\"users\".\"status\" in ('active', 'suspended')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.visitor_passes": {
+      "name": "visitor_passes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "host_membership_id": {
+          "name": "host_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit_id": {
+          "name": "unit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "visitor_name": {
+          "name": "visitor_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "visitor_phone": {
+          "name": "visitor_phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valid_from": {
+          "name": "valid_from",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "visitor_pass_host_idx": {
+          "name": "visitor_pass_host_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "host_membership_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "visitor_passes_society_id_societies_id_fk": {
+          "name": "visitor_passes_society_id_societies_id_fk",
+          "tableFrom": "visitor_passes",
+          "tableTo": "societies",
+          "columnsFrom": [
+            "society_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "visitor_pass_host_fk": {
+          "name": "visitor_pass_host_fk",
+          "tableFrom": "visitor_passes",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "host_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "visitor_pass_unit_fk": {
+          "name": "visitor_pass_unit_fk",
+          "tableFrom": "visitor_passes",
+          "tableTo": "units",
+          "columnsFrom": [
+            "society_id",
+            "unit_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "visitor_passes_society_id_id_unique": {
+          "name": "visitor_passes_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        },
+        "visitor_pass_token_hash_unique": {
+          "name": "visitor_pass_token_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        },
+        "visitor_pass_idempotency_unique": {
+          "name": "visitor_pass_idempotency_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "host_membership_id",
+            "idempotency_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "visitor_pass_window_check": {
+          "name": "visitor_pass_window_check",
+          "value": "\"visitor_passes\".\"expires_at\" > \"visitor_passes\".\"valid_from\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.visitor_visits": {
+      "name": "visitor_visits",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pass_id": {
+          "name": "pass_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "checked_in_by_membership_id": {
+          "name": "checked_in_by_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "checked_in_at": {
+          "name": "checked_in_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "checked_out_by_membership_id": {
+          "name": "checked_out_by_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "checked_out_at": {
+          "name": "checked_out_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "visitor_visit_pass_fk": {
+          "name": "visitor_visit_pass_fk",
+          "tableFrom": "visitor_visits",
+          "tableTo": "visitor_passes",
+          "columnsFrom": [
+            "society_id",
+            "pass_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "visitor_visit_checkin_actor_fk": {
+          "name": "visitor_visit_checkin_actor_fk",
+          "tableFrom": "visitor_visits",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "checked_in_by_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "visitor_visit_checkout_actor_fk": {
+          "name": "visitor_visit_checkout_actor_fk",
+          "tableFrom": "visitor_visits",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "checked_out_by_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "visitor_visit_active_pass_unique": {
+          "name": "visitor_visit_active_pass_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "pass_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.work_order_assignees": {
+      "name": "work_order_assignees",
+      "schema": "",
+      "columns": {
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "work_order_id": {
+          "name": "work_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "membership_id": {
+          "name": "membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assigned_at": {
+          "name": "assigned_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "work_order_assignees_order_fk": {
+          "name": "work_order_assignees_order_fk",
+          "tableFrom": "work_order_assignees",
+          "tableTo": "work_orders",
+          "columnsFrom": [
+            "society_id",
+            "work_order_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "work_order_assignees_membership_fk": {
+          "name": "work_order_assignees_membership_fk",
+          "tableFrom": "work_order_assignees",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "work_order_assignees_pk": {
+          "name": "work_order_assignees_pk",
+          "columns": [
+            "society_id",
+            "work_order_id",
+            "membership_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.work_order_updates": {
+      "name": "work_order_updates",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "work_order_id": {
+          "name": "work_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_membership_id": {
+          "name": "author_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "audience": {
+          "name": "audience",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'resident'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "work_order_updates_timeline_idx": {
+          "name": "work_order_updates_timeline_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "work_order_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "work_order_updates_order_fk": {
+          "name": "work_order_updates_order_fk",
+          "tableFrom": "work_order_updates",
+          "tableTo": "work_orders",
+          "columnsFrom": [
+            "society_id",
+            "work_order_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "work_order_updates_author_fk": {
+          "name": "work_order_updates_author_fk",
+          "tableFrom": "work_order_updates",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "author_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "work_order_updates_society_id_id_unique": {
+          "name": "work_order_updates_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "work_order_updates_audience_check": {
+          "name": "work_order_updates_audience_check",
+          "value": "\"work_order_updates\".\"audience\" in ('resident', 'internal')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.work_orders": {
+      "name": "work_orders",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "society_id": {
+          "name": "society_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "work_order_number": {
+          "name": "work_order_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origin_complaint_id": {
+          "name": "origin_complaint_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_tower_id": {
+          "name": "location_tower_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_floor_id": {
+          "name": "location_floor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "audience": {
+          "name": "audience",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'society'"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'planned'"
+        },
+        "priority": {
+          "name": "priority",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'normal'"
+        },
+        "created_by_membership_id": {
+          "name": "created_by_membership_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_hash": {
+          "name": "request_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "work_orders_society_status_idx": {
+          "name": "work_orders_society_status_idx",
+          "columns": [
+            {
+              "expression": "society_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "work_orders_society_id_societies_id_fk": {
+          "name": "work_orders_society_id_societies_id_fk",
+          "tableFrom": "work_orders",
+          "tableTo": "societies",
+          "columnsFrom": [
+            "society_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "work_orders_creator_fk": {
+          "name": "work_orders_creator_fk",
+          "tableFrom": "work_orders",
+          "tableTo": "society_memberships",
+          "columnsFrom": [
+            "society_id",
+            "created_by_membership_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "work_orders_complaint_fk": {
+          "name": "work_orders_complaint_fk",
+          "tableFrom": "work_orders",
+          "tableTo": "complaints",
+          "columnsFrom": [
+            "society_id",
+            "origin_complaint_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "work_orders_tower_fk": {
+          "name": "work_orders_tower_fk",
+          "tableFrom": "work_orders",
+          "tableTo": "towers",
+          "columnsFrom": [
+            "society_id",
+            "location_tower_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "work_orders_floor_fk": {
+          "name": "work_orders_floor_fk",
+          "tableFrom": "work_orders",
+          "tableTo": "floors",
+          "columnsFrom": [
+            "society_id",
+            "location_tower_id",
+            "location_floor_id"
+          ],
+          "columnsTo": [
+            "society_id",
+            "tower_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "work_orders_society_id_id_unique": {
+          "name": "work_orders_society_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "id"
+          ]
+        },
+        "work_orders_number_unique": {
+          "name": "work_orders_number_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "work_order_number"
+          ]
+        },
+        "work_orders_idempotency_unique": {
+          "name": "work_orders_idempotency_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "society_id",
+            "created_by_membership_id",
+            "idempotency_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "work_orders_audience_check": {
+          "name": "work_orders_audience_check",
+          "value": "\"work_orders\".\"audience\" in ('society', 'tower', 'floor')"
+        },
+        "work_orders_status_check": {
+          "name": "work_orders_status_check",
+          "value": "\"work_orders\".\"status\" in ('planned', 'assigned', 'in_progress', 'completed', 'cancelled')"
+        },
+        "work_orders_priority_check": {
+          "name": "work_orders_priority_check",
+          "value": "\"work_orders\".\"priority\" in ('low', 'normal', 'high', 'urgent')"
+        },
+        "work_orders_location_check": {
+          "name": "work_orders_location_check",
+          "value": "\n    (\"work_orders\".\"audience\" = 'society' and \"work_orders\".\"location_tower_id\" is null and \"work_orders\".\"location_floor_id\" is null)\n    or (\"work_orders\".\"audience\" = 'tower' and \"work_orders\".\"location_tower_id\" is not null and \"work_orders\".\"location_floor_id\" is null)\n    or (\"work_orders\".\"audience\" = 'floor' and \"work_orders\".\"location_tower_id\" is not null and \"work_orders\".\"location_floor_id\" is not null)\n  "
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

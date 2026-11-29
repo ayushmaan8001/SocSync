@@ -1,0 +1,28 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+permissions:
+  '@scarf/scarf':
+    build: false
+    skills: false
+  dotenv:
+    build: false
+    skills: false
+  esbuild:
+    build: true
+    skills: false
+  msgpackr-extract:
+    build: false
+    skills: false
+  cpu-features:
+    build: false
+    skills: false
+  protobufjs:
+    build: false
+    skills: false
+  ssh2:
+    build: false
+    skills: false
+  argon2:
+    build: true
+    skills: false

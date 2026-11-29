@@ -1,0 +1,12 @@
+﻿import { BadRequestException, Body, Controller, Headers, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';import { z } from 'zod';
+import { AuthenticatedRequest,CsrfGuard,PermissionGuard,SessionGuard } from '../auth/auth.guards.js';import { RequirePermission } from '../auth/permission.decorator.js';import { assertSocietyScope } from '../auth/tenant-scope.js';import { VisitorsService } from './visitors.service.js';
+const createSchema=z.object({unitId:z.string().uuid(),visitorName:z.string().trim().min(1).max(120),visitorPhone:z.string().trim().max(32).optional(),validFrom:z.coerce.date(),expiresAt:z.coerce.date()}).strict();const tokenSchema=z.object({token:z.string().min(32).max(128)}).strict();function parse<T>(s:z.ZodType<T>,v:unknown):T{const r=s.safeParse(v);if(!r.success)throw new BadRequestException({code:'VALIDATION_ERROR',message:'Invalid visitor request',issues:r.error.issues.map(({path,code})=>({path,code}))});return r.data;}
+@ApiTags('visitors') @Controller('societies/:societyId/visitors') @UseGuards(SessionGuard,PermissionGuard)
+export class VisitorsController{constructor(private readonly service:VisitorsService){}
+ @Post('passes') @UseGuards(CsrfGuard) @RequirePermission('visitor.pass.manage.own') create(@Param('societyId') id:string,@Body() body:unknown,@Headers('idempotency-key')key:string|undefined,@Req()r:AuthenticatedRequest){this.scope(id,r);if(!key||key.length>128)throw new BadRequestException('A valid Idempotency-Key header is required');return this.service.create(r.principal,parse(createSchema,body),key);}
+ @Post('passes/:passId/revoke') @UseGuards(CsrfGuard) @RequirePermission('visitor.pass.manage.own') revoke(@Param('societyId')id:string,@Param('passId')passId:string,@Req()r:AuthenticatedRequest){this.scope(id,r);return this.service.revoke(r.principal,passId);}
+ @Post('validate') @UseGuards(CsrfGuard) @RequirePermission('visitor.validate') checkIn(@Param('societyId')id:string,@Body()b:unknown,@Req()r:AuthenticatedRequest){this.scope(id,r);return this.service.checkIn(r.principal,parse(tokenSchema,b).token);}
+ @Post('visits/:visitId/checkout') @UseGuards(CsrfGuard) @RequirePermission('visitor.validate') checkOut(@Param('societyId')id:string,@Param('visitId')visitId:string,@Req()r:AuthenticatedRequest){this.scope(id,r);return this.service.checkOut(r.principal,visitId);}
+ private scope(id:string,r:AuthenticatedRequest){assertSocietyScope(r.principal,id);}}
+

@@ -1,0 +1,1 @@
+ALTER TABLE "amenities" ADD CONSTRAINT "amenity_hours_order_check" CHECK ("amenities"."closing_time" > "amenities"."opening_time");

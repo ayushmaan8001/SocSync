@@ -1,0 +1,4 @@
+ALTER TABLE "amenities" ADD COLUMN "facility_type" text DEFAULT 'reservable' NOT NULL;--> statement-breakpoint
+ALTER TABLE "amenity_bookings" ADD COLUMN "identity_visible" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "amenities" ADD CONSTRAINT "amenity_type_check" CHECK ("amenities"."facility_type" in ('sports', 'reservable'));--> statement-breakpoint
+ALTER TABLE "amenities" ADD CONSTRAINT "amenity_sport_policy_check" CHECK ("amenities"."facility_type" <> 'sports' or ("amenities"."booking_mode" = 'open_use' and (not "amenities"."restricted_hours" or "amenities"."off_hours_fee_paise" > 0)));
