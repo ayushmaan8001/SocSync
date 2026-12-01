@@ -113,3 +113,5 @@ project_phases/    Planning and phase activity records
 - [Known limitations](docs/testing/KNOWN_LIMITATIONS.md) — remaining work and verification gaps
 
 Local environment files, credentials, original chat documents, database dumps, test traces and generated output are excluded from version control. Only placeholder configuration and synthetic seed data belong in this repository. Do not submit resident information or credentials in issues or pull requests.
+
+Manager account lifecycle has been implemented as documented in `docs/requirements/PEOPLE_ACCESS.md`. Test report: 11 unit-test files / 38 tests and 4 Edge E2E tests passed, including local account setup and session revocation checks.

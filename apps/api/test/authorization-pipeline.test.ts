@@ -11,7 +11,10 @@ import { SocietiesController } from '../src/societies/societies.controller.js';
 import { VisitorsController } from '../src/visitors/visitors.controller.js';
 import { WorkOrdersController } from '../src/work-orders/work-orders.controller.js';
 
+import { PeopleController } from '../src/people/people.controller.js';
+
 const protectedControllers = [
+  PeopleController,
   AmenitiesController,
   AnnouncementsController,
   ComplaintsController,

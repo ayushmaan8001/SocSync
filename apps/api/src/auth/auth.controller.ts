@@ -13,7 +13,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { AuthService } from './auth.service.js';
 import { authCookieNames, loginSchema } from './auth.schemas.js';
-import { AuthenticatedRequest, CsrfGuard, readCookie, SessionGuard } from './auth.guards.js';
+import { AuthenticatedRequest, BootstrapCsrfGuard, CsrfGuard, readCookie, SessionGuard } from './auth.guards.js';
 
 @ApiTags('authentication')
 @Controller('auth')
@@ -30,7 +30,7 @@ export class AuthController {
   }
 
   @Post('login')
-  @UseGuards(CsrfGuard)
+  @UseGuards(BootstrapCsrfGuard)
   @ApiOperation({ summary: 'Create a secure society-scoped development session' })
   async login(
     @Body() body: unknown,

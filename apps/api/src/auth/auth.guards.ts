@@ -82,3 +82,16 @@ export class PermissionGuard implements CanActivate {
     return true;
   }
 }
+
+@Injectable()
+export class BootstrapCsrfGuard implements CanActivate {
+  constructor(private readonly auth: AuthService) {}
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<FastifyRequest>();
+    const origin = request.headers.origin;
+    if (origin && origin !== (process.env.WEB_ORIGIN ?? 'http://localhost:3000')) throw new ForbiddenException('CSRF validation failed');
+    const header = request.headers['x-csrf-token'];
+    await this.auth.validateCsrf(readCookie(request, authCookieNames.csrfBootstrap), Array.isArray(header) ? header[0] : header, false);
+    return true;
+  }
+}

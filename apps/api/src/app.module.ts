@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PeopleModule } from './people/people.module.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
 import { z } from 'zod';
@@ -61,6 +62,7 @@ const environmentSchema = z.object({
     VisitorsModule,
     AmenitiesModule,
     NotificationsModule,
+    PeopleModule,
   ],
   providers: [StructuredLogger, DiagnosticGateway],
 })

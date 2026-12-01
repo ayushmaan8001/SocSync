@@ -929,3 +929,20 @@ Only manager authentication was verified against the live local services. Other 
 - Expanded ignore rules for original chat documents, credentials, local tooling, database dumps, test artifacts and generated TypeScript caches. Kept the original reference document locally.
 - Preparing a single honest baseline commit for the existing work; no backdated or invented development history. Git commits use the account's noreply email to avoid publishing the locally configured personal email.
 - No application behavior changed. Previous runtime/test evidence remains recorded in CHG-0017. Publication is verified against the remote commit after push.
+
+### CHG-0019 - 2026-11-29 - Fix complaint status submission
+
+- Corrected the complaint status form to explicitly send PATCH to the existing backend status endpoint. Other complaint operations retain POST; authorization and CSRF checks are unchanged.
+- Added a browser regression using separate tenant and manager sessions: tenant submits a synthetic complaint, manager resolves it, tenant reloads and sees the resolved queue status and history.
+- Targeted Edge regression passed (1 test). Initial test selectors were corrected; resident history intentionally excludes management reason text, so the regression asserts visible status history rather than changing that policy.
+- Tests create clearly named synthetic Status regression complaints; existing user complaints were not changed.
+
+### CHG-0020 - 2026-11-30 - Recover npm development startup
+
+Reproduced npm run dev failing because an earlier SocSync API process occupied port 4000 (EADDRINUSE). The workspace runner stops its frontend when the backend child exits, which made localhost unavailable. Verified the existing process command line belonged to this project, stopped that process, and restarted npm run dev. After the initial backend build completed, localhost:3000 returned HTTP 200 and API readiness reported PostgreSQL and Valkey up. No database reset or reseed was performed. Keep one development terminal running and stop it with Ctrl+C before starting another instance.
+
+### CHG-0021 - 2026-12-01 - Manager People & Access lifecycle
+
+The product owner approved manager control of society accounts, excluding family membership, with own-password setup and retained history. Added FR-PA/AC-PA requirements and DEC-021. Implemented manager-only, society-scoped account listing/creation, eligible role and unit edits, suspend/reactivate/end access, replacement setup links and audit activity. One-time 24-hour setup tokens are persisted only as hashes, invalidated on reissue, consumed transactionally, and bootstrap-CSRF/IP-rate-limited. Auth versions revoke existing sessions and remain invalid after reactivation. Existing accounts/managers cannot be taken over or promoted through this flow; owner changes cannot transfer property.
+
+Added migration 0007 and manager `people.manage` grant, applied migration locally. Frontend includes manager People & access, account creation, manual private setup link sharing, recipient password setup, lifecycle confirmations and activity feed. Added API integration/browser coverage for anonymous/owner/cross-society denial, role restrictions, replay/reissue, current-session revocation, reset and removal. Live manager security flow passed. `pnpm typecheck`, `pnpm lint`, `pnpm test` (11 files/38 tests), `pnpm build`, and E2E (4 tests) passed. Browser suite additionally verified complaint status PATCH tenant visibility. A full visual browser walkthrough of the People page remains a useful follow-up; manual email/SMS and manager succession are not implemented.

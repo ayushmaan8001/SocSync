@@ -68,13 +68,14 @@ export class AuthService {
 
     const [user] = await this.db.select().from(schema.users)
       .where(and(eq(schema.users.email, email), eq(schema.users.status, 'active'))).limit(1);
-    const validPassword = user ? await verifyPassword(user.passwordHash, password) : false;
+    const validPassword = user && !user.passwordSetupRequired ? await verifyPassword(user.passwordHash, password) : false;
     if (!user || !validPassword) throw new UnauthorizedException('Invalid email or password');
 
     const memberships = await this.db.select({
       membershipId: schema.societyMemberships.id,
       societyId: schema.societyMemberships.societyId,
       societyName: schema.societies.name,
+      authVersion: schema.societyMemberships.authVersion,
     }).from(schema.societyMemberships)
       .innerJoin(schema.societies, eq(schema.societies.id, schema.societyMemberships.societyId))
       .where(and(
@@ -85,12 +86,16 @@ export class AuthService {
 
     const membership = memberships[0];
     if (!membership) throw new UnauthorizedException('No active society membership');
+    // Recheck after capturing membership version: concurrent reset cannot attach an old password to a new session version.
+    const [currentUser] = await this.db.select({ passwordHash: schema.users.passwordHash, passwordSetupRequired: schema.users.passwordSetupRequired }).from(schema.users).where(eq(schema.users.id, user.id));
+    if (!currentUser || currentUser.passwordSetupRequired || currentUser.passwordHash !== user.passwordHash) throw new UnauthorizedException('Invalid email or password');
 
     const sessionId = newOpaqueToken();
     const csrfToken = newOpaqueToken();
     const record: SessionRecord = {
       userId: user.id,
       membershipId: membership.membershipId,
+      authVersion: membership.authVersion,
       societyId: membership.societyId,
       csrfToken,
       expiresAt: new Date(Date.now() + sessionLifetimeSeconds * 1000).toISOString(),
@@ -156,6 +161,7 @@ export class AuthService {
       membershipId: schema.societyMemberships.id,
       societyId: schema.societies.id,
       societyName: schema.societies.name,
+      authVersion: schema.societyMemberships.authVersion,
     }).from(schema.societyMemberships)
       .innerJoin(schema.users, eq(schema.users.id, schema.societyMemberships.userId))
       .innerJoin(schema.societies, eq(schema.societies.id, schema.societyMemberships.societyId))
@@ -165,9 +171,10 @@ export class AuthService {
         eq(schema.societyMemberships.userId, record.userId),
         eq(schema.societyMemberships.status, 'active'),
         eq(schema.users.status, 'active'),
+        eq(schema.users.passwordSetupRequired, false),
         eq(schema.societies.status, 'active'),
       )).limit(1);
-    if (!row) return null;
+    if (!row || row.authVersion !== (record.authVersion ?? 0)) return null;
 
     const roles = await this.db.select({ code: schema.societyRoles.code })
       .from(schema.membershipRoleAssignments)
@@ -201,9 +208,11 @@ export class AuthService {
       const value = parsed as Record<string, unknown>;
       if (typeof value.userId !== 'string' || typeof value.membershipId !== 'string'
         || typeof value.societyId !== 'string' || typeof value.csrfToken !== 'string'
-        || typeof value.expiresAt !== 'string') return null;
+        || typeof value.expiresAt !== 'string'
+        || (value.authVersion !== undefined && (!Number.isSafeInteger(value.authVersion) || Number(value.authVersion) < 0))) return null;
       return {
         userId: value.userId,
+        authVersion: typeof value.authVersion === 'number' ? value.authVersion : 0,
         membershipId: value.membershipId,
         societyId: value.societyId,
         csrfToken: value.csrfToken,
@@ -227,6 +236,13 @@ export class AuthService {
     const attempts = await this.valkey.incr(limitKey);
     if (attempts === 1) await this.valkey.expire(limitKey, 15 * 60);
     if (attempts > 10) throw new HttpException('Too many login attempts', HttpStatus.TOO_MANY_REQUESTS);
+  }
+
+  async limitPasswordSetup(ipAddress: string): Promise<void> {
+    const key = `socsync:setup-limit:${digest(ipAddress)}`;
+    const attempts = await this.valkey.incr(key);
+    if (attempts === 1) await this.valkey.expire(key, 15 * 60);
+    if (attempts > 20) throw new HttpException('Too many setup attempts', HttpStatus.TOO_MANY_REQUESTS);
   }
 
   cookieSecure(): boolean {

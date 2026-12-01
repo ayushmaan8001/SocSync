@@ -118,3 +118,7 @@ These examples are traceability expectations for later requirements; they are no
 ## 10. Traceability and release gate
 
 Requirement-to-test IDs in this document form the initial trace map. During implementation, each criterion shall link to a test case or an explicitly accepted manual verification record. No implementation is considered verified solely because an acceptance criterion is written. Conflicting or unresolved rules are tracked in `BUSINESS_RULES.md`; no production acceptance gate can close while a relevant blocking decision remains unresolved.
+
+## Account lifecycle acceptance (2026-11-30)
+
+AC-PA-001 through AC-PA-008 are defined in [PEOPLE_ACCESS.md](PEOPLE_ACCESS.md). They cover manager creation, recipient password setup, tenant boundaries, blocked escalation, token replay, session revocation and retained history.

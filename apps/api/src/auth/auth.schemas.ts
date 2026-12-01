@@ -16,6 +16,7 @@ export const sessionLifetimeSeconds = 8 * 60 * 60;
 export const csrfLifetimeSeconds = 10 * 60;
 
 export interface SessionRecord {
+  authVersion?: number;
   userId: string;
   membershipId: string;
   societyId: string;

@@ -201,3 +201,7 @@ Modules 6, 9, 11, 12, 13, 14 and 15 remain non-MVP capability specifications. Th
 ## 5. Open decisions and exceptions
 
 Unresolved matters are explicitly marked `TBD` in the relevant requirement. See `docs/requirements/BUSINESS_RULES.md` for the consolidated decision register and exceptions. The product owner must resolve blocking policy before the corresponding workflow moves beyond synthetic prototype behavior.
+
+## People & Access extension (2026-11-30)
+
+The product owner approved manager-administered accounts and password setup/reset, excluding family accounts. Requirements FR-PA-001 through FR-PA-010 and acceptance criteria AC-PA-001 through AC-PA-008 are defined in [PEOPLE_ACCESS.md](PEOPLE_ACCESS.md). This supersedes the earlier seeded-identities-only boundary for the implemented local account lifecycle; production invitation, identity verification and manager succession remain unresolved.

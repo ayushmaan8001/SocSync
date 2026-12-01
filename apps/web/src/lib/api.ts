@@ -38,7 +38,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (options.body) headers.set('Content-Type', 'application/json');
   if (options.method && !['GET', 'HEAD', 'OPTIONS'].includes(options.method.toUpperCase())) {
     const token = getCsrfToken();
-    if (token) headers.set('X-CSRF-Token', token);
+    if (token && !headers.has('X-CSRF-Token')) headers.set('X-CSRF-Token', token);
   }
   const response = await fetch(`${apiBaseUrl}${path}`, {
     ...options,
@@ -48,7 +48,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   });
   const body: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    const record = body && typeof body === 'object' ? body as Record<string, unknown> : {};
+    const envelope = body && typeof body === 'object' ? body as Record<string, unknown> : {};
+    const record = envelope.error && typeof envelope.error === 'object' ? envelope.error as Record<string, unknown> : envelope;
     throw new ApiError(
       typeof record.message === 'string' ? record.message : `Request failed (${response.status})`,
       response.status,
@@ -81,6 +82,15 @@ export async function login(email: string, password: string) {
   });
   setCsrfToken(result.csrfToken);
   return result.user;
+}
+
+export async function finishPasswordSetup(token: string, password: string) {
+  const bootstrap = await request<{ csrfToken: string }>('/auth/csrf');
+  return request<{ status: string }>('/auth/password-setup', {
+    method: 'POST',
+    headers: { 'X-CSRF-Token': bootstrap.csrfToken },
+    body: JSON.stringify({ token, password }),
+  });
 }
 
 export async function readSession() {

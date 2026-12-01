@@ -144,3 +144,7 @@
 ## 13. Decision ownership
 
 Product owner must resolve product behavior and scope questions. A qualified finance/domain reviewer must validate accounting definitions before financial claims are used. Security/privacy/legal requirements must be reviewed by qualified professionals before production commitments. This document does not claim legal compliance or certification.
+
+## Account lifecycle rules (2026-11-30)
+
+BR-PA-001 through BR-PA-008 in [PEOPLE_ACCESS.md](PEOPLE_ACCESS.md) define the approved local account lifecycle extension and its documented assumptions. Earlier open onboarding questions remain open for production delivery/verification, cross-society invitation acceptance and manager succession.

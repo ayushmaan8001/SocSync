@@ -24,6 +24,7 @@ export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
+  passwordSetupRequired: boolean('password_setup_required').notNull().default(false),
   displayName: text('display_name').notNull(),
   phoneNumber: text('phone_number'),
   status: text('status').notNull().default('active'),
@@ -51,6 +52,7 @@ export const societyMemberships = pgTable('society_memberships', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
   status: text('status').notNull().default('active'),
   memberType: text('member_type').notNull(),
+  authVersion: integer('auth_version').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   unique('society_memberships_society_id_id_unique').on(table.societyId, table.id),
@@ -535,3 +537,12 @@ export const auditRecords = pgTable('audit_records', {
 
 export type SocietyUser = typeof users.$inferSelect;
 export type SocietyMembership = typeof societyMemberships.$inferSelect;
+
+export const accountSetupTokens = pgTable('account_setup_tokens', {
+  id: uuid('id').defaultRandom().primaryKey(), societyId: uuid('society_id').notNull(), membershipId: uuid('membership_id').notNull(),
+  tokenHash: text('token_hash').notNull().unique(), expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  consumedAt: timestamp('consumed_at', { withTimezone: true }), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  foreignKey({ name: 'account_setup_tokens_membership_fk', columns: [table.societyId, table.membershipId], foreignColumns: [societyMemberships.societyId, societyMemberships.id] }).onDelete('restrict'),
+  index('account_setup_tokens_membership_idx').on(table.societyId, table.membershipId),
+]);

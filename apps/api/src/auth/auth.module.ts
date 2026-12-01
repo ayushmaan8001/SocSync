@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
-import { PermissionGuard, SessionGuard, CsrfGuard } from './auth.guards.js';
+import { PermissionGuard, SessionGuard, CsrfGuard, BootstrapCsrfGuard } from './auth.guards.js';
 
 @Global()
 @Module({
@@ -11,7 +11,8 @@ import { PermissionGuard, SessionGuard, CsrfGuard } from './auth.guards.js';
     SessionGuard,
     CsrfGuard,
     PermissionGuard,
+    BootstrapCsrfGuard,
   ],
-  exports: [AuthService, SessionGuard, CsrfGuard, PermissionGuard],
+  exports: [AuthService, SessionGuard, CsrfGuard, PermissionGuard, BootstrapCsrfGuard],
 })
 export class AuthModule {}

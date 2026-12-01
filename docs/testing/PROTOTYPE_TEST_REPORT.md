@@ -86,3 +86,11 @@ The backend P1-P10 source slices and role-aware Next.js portal are implemented. 
 | Environment | Drizzle CLI retry fails before DB access because Node reports `uv_os_get_passwd` ENOMEM. | Generated migration 0006 remains on disk; retry generation/application in a working Node environment. |
 
 This is not a penetration test, production security assessment, legal review, DPDP compliance finding or production readiness claim.
+
+### 2026-11-29 - Complaint status regression
+
+The targeted Edge browser test passed: tenant submits a synthetic complaint, manager resolves it through the UI with PATCH (HTTP 200), and tenant sees resolved status and history after reloading. This adds evidence for that specific workflow; other complaint lifecycle and isolation scenarios remain outstanding.
+
+### People & Access verification (2026-12-01)
+
+Manager authenticated runtime verification passed: listing, create account, link reissue invalidation, one-use concurrent token consume, setup password, role and cross-society denials, session invalidation after suspend/reactivate/reset/end, protected manager access, and audit activity. Database migration 0007 applied successfully. Workspace typecheck/lint, 11 Vitest files (38 tests), production build and 4 Edge browser tests passed. This does not cover email delivery, identity proof, manager succession or production security certification.

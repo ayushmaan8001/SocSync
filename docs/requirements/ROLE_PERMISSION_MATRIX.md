@@ -111,3 +111,7 @@ Non-MVP default. If enabled later, access is limited to assigned work orders, ex
 ## 6. Permission lifecycle and unresolved decisions
 
 Roles must be tenant-bound and revocable. Role grant/revocation is auditable. No current policy defines invite proof, role expiry, delegation duration, approval chain, break-glass support process, emergency suspension, or reactivation; these are tracked as decisions in `BUSINESS_RULES.md`. The prototype may use seeded identities only, clearly marked as non-production authentication.
+
+## Account lifecycle update (2026-11-30)
+
+Only Society Manager receives `people.manage`. Resource checks additionally protect manager targets and reject other-society memberships. Family Member and SaaS Super Administrator are not assignable here. See [PEOPLE_ACCESS.md](PEOPLE_ACCESS.md) for the approved role catalogue and lifecycle limits; this updates the earlier prototype seeded-only restriction.

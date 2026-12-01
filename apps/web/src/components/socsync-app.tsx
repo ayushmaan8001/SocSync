@@ -3,12 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Image from 'next/image';
+import { PeopleAccess } from './people-access';
+import { PasswordSetup } from './password-setup';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, dateLabel, login, logout, money, queryString, readSession, roleLabel, setCsrfToken, societyPath, type User } from '../lib/api';
 
-type Section = 'overview' | 'structure' | 'household' | 'announcements' | 'complaints' | 'maintenance' | 'finance' | 'visitors' | 'amenities' | 'notifications' | 'profile';
+type Section = 'overview' | 'people' | 'structure' | 'household' | 'announcements' | 'complaints' | 'maintenance' | 'finance' | 'visitors' | 'amenities' | 'notifications' | 'profile';
 type ItemPage<T> = { items: T[]; limit: number; offset: number; hasMore: boolean };
 type Tower = { id: string; name: string; code: string; floors: { id: string; label: string; units: { id: string; unitNumber: string }[] }[] };
 type Structure = { society: { id: string; name: string; timezone: string }; residentCount: number; towers: Tower[] };
@@ -37,6 +39,7 @@ function BrandLogo({ variant }: { variant: 'hero' | 'sidebar' | 'compact' }) {
 const navigation: { id: Section; label: string; icon: string; group: string }[] = [
   { id: 'overview', label: 'Overview', icon: 'grid', group: 'Workspace' },
   { id: 'structure', label: 'Society structure', icon: 'building', group: 'Workspace' },
+  { id: 'people', label: 'People & access', icon: 'users', group: 'Workspace' },
   { id: 'household', label: 'Household', icon: 'users', group: 'Community' },
   { id: 'announcements', label: 'Announcements', icon: 'megaphone', group: 'Community' },
   { id: 'complaints', label: 'Complaints', icon: 'message', group: 'Community' },
@@ -137,6 +140,7 @@ function AppShell({ user, section, setSection, children, onLogout, unread }: { u
   const isResident = user.roles.some((role) => ['owner', 'tenant', 'family_member'].includes(role));
   const isTreasurer = user.roles.includes('treasurer');
   const visible = navigation.filter((item) => {
+    if (item.id === 'people') return user.roles.includes('manager');
     if (isGuard) return ['overview', 'visitors', 'notifications', 'profile'].includes(item.id);
     if (isResident) return !['structure'].includes(item.id);
     if (isTreasurer) return ['overview', 'announcements', 'finance', 'notifications', 'profile'].includes(item.id);
@@ -160,6 +164,7 @@ export function SocSyncApp() {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [setupToken, setSetupToken] = useState<string | null | undefined>(undefined);
   const [section, setSection] = useState<Section>('overview');
   const [offset, setOffset] = useState(0);
   const [toast, setToast] = useState<Toast>(null);
@@ -176,8 +181,15 @@ export function SocSyncApp() {
     readSession().then(setUser).catch(() => { setCsrfToken(null); }).finally(() => setAuthReady(true));
   }, []);
 
+  useEffect(() => {
+    const readSetupLink = () => setSetupToken(new URLSearchParams(window.location.hash.slice(1)).get('setup'));
+    queueMicrotask(readSetupLink);
+    window.addEventListener('hashchange', readSetupLink);
+    return () => window.removeEventListener('hashchange', readSetupLink);
+  }, []);
+
   const key = ['society', user?.society.id, offset];
-  const canReadSociety = Boolean(user);
+  const canReadSociety = Boolean(user) && !setupToken;
   const structureQuery = useQuery({ queryKey: [...key, 'structure'], queryFn: () => api.get<Structure>(societyPath(user!, 'structure')), enabled: canReadSociety && (isManager || isResident || isGuard || isMaintenance || isTreasurer) });
   const householdQuery = useQuery({ queryKey: [...key, 'household'], queryFn: () => api.get<ItemPage<HouseholdMember>>(societyPath(user!, `household-members${queryString({ limit: 20, offset })}`)), enabled: canReadSociety && (isManager || isResident) });
   const announcementsQuery = useQuery({ queryKey: [...key, 'announcements'], queryFn: () => api.get<ItemPage<Announcement>>(societyPath(user!, `announcements${queryString({ limit: 20, offset })}`)), enabled: canReadSociety && !isGuard });
@@ -219,7 +231,8 @@ export function SocSyncApp() {
   const amenities = amenitiesQuery.data ?? [];
   const page = section === 'household' ? householdQuery.data : section === 'announcements' ? announcementsQuery.data : section === 'complaints' ? complaintsQuery.data : section === 'maintenance' ? workQuery.data : section === 'finance' && isResident && isOwner ? statementQuery.data : section === 'notifications' ? notificationsQuery.data : undefined;
 
-  if (!authReady) return <div className="auth-loading"><BrandLogo variant="compact"/><span>Preparing your workspace…</span></div>;
+  if (setupToken) return <PasswordSetup key={setupToken} token={setupToken} onBack={() => { void signOut().then(() => { window.history.replaceState(null, '', window.location.pathname + window.location.search); setSetupToken(null); }); }}/>;
+  if (setupToken === undefined || !authReady) return <div className="auth-loading"><BrandLogo variant="compact"/><span>Preparing your workspace…</span></div>;
   if (!user) return <LoginScreen onLogin={(next) => { setUser(next); setSection('overview'); }}/>
 
   const canManageStructure = isManager;
@@ -227,10 +240,11 @@ export function SocSyncApp() {
   return <AppShell user={user} section={section} setSection={switchSection} onLogout={signOut} unread={unread}>
     {queryErrors.length > 0 && <div className="global-alert" role="alert"><Icon name="clock"/><div><strong>Some live information could not be loaded.</strong><span>Check that the API, database and Valkey are running, then refresh this page.</span></div><Button kind="secondary" onClick={() => queryClient.invalidateQueries({ queryKey: ['society', user.society.id] })}>Retry</Button></div>}
     {section === 'overview' && <Overview user={user} isManager={isManager} isGuard={isGuard} isResident={isResident} isMaintenance={isMaintenance} structure={structure} structureLoading={structureQuery.isPending} householdCount={householdQuery.data?.items.length ?? 0} householdLoading={householdQuery.isPending} securityEventCount={securityEvents.filter((event) => event.label === 'Visitor checked in').length} complaints={complaints} complaintsLoading={complaintsQuery.isPending} announcements={announcements} announcementsLoading={announcementsQuery.isPending} works={works} worksLoading={workQuery.isPending} finance={financeQuery.data} notifications={notificationsQuery.data?.items ?? []} onNavigate={switchSection}/>}
+    {section === 'people' && isManager && <PeopleAccess user={user} units={structure?.towers.flatMap(tower => tower.floors.flatMap(floor => floor.units.map(unit => ({ id: unit.id, label: `${tower.name} / Floor ${floor.label} / ${unit.unitNumber}` })))) ?? []}/>}
     {section === 'structure' && <StructurePage structure={structure} loading={structureQuery.isPending} canManage={canManageStructure} onSubmit={(path, payload) => perform(() => api.post(societyPath(user, path), payload, true), 'Society structure saved.')} />}
     {section === 'household' && <HouseholdPage items={householdQuery.data?.items ?? []} loading={householdQuery.isPending} structure={structure} canAdd={isResident || isManager} onSubmit={(path, payload) => perform(() => api.post(societyPath(user, path), payload, true), 'Household member added.')} />}
     {section === 'announcements' && <AnnouncementsPage items={announcements} loading={announcementsQuery.isPending} structure={structure} canPublish={isManager} onSubmit={(payload) => perform(() => api.post(societyPath(user, 'announcements'), payload, true), 'Announcement published to its selected audience.')} />}
-    {section === 'complaints' && <ComplaintsPage user={user} items={complaints} loading={complaintsQuery.isPending} canManage={isManager} isResident={isResident} onSubmit={(path, payload, idempotent = false) => perform(() => api.post(societyPath(user, path), payload, idempotent), 'Complaint updated.')} />}
+    {section === 'complaints' && <ComplaintsPage user={user} items={complaints} loading={complaintsQuery.isPending} canManage={isManager} isResident={isResident} onSubmit={(path, payload, idempotent = false, method = 'POST') => perform(() => method === 'PATCH' ? api.patch(societyPath(user, path), payload) : api.post(societyPath(user, path), payload, idempotent), 'Complaint updated.')} />}
     {section === 'maintenance' && <MaintenancePage user={user} items={works} loading={workQuery.isPending} structure={structure} canManage={canManage} onSubmit={(path, payload, method = 'POST') => perform(() => method === 'PATCH' ? api.patch(societyPath(user, path), payload) : api.post(societyPath(user, path), payload, true), 'Maintenance record updated.')} />}
     {section === 'finance' && <FinancePage summary={financeQuery.data} statement={statementQuery.data} structure={structure} loading={financeQuery.isPending || (isOwner && statementQuery.isPending)} isManager={isManager} canManage={isManager || isTreasurer} isResident={isResident} canReadStatement={isOwner} onSubmit={(path, payload) => perform(() => api.post(societyPath(user, path), payload, path === 'finance/entries'), 'Financial information saved.')} />}
     {section === 'visitors' && <VisitorsPage isGuard={isGuard} isResident={isResident} isManager={isManager} structure={structure} events={securityEvents} visitorResult={visitorResult} onSubmit={(path, payload) => performData(async () => { const result = await api.post<{ visitId: string; visitorName: string; visitorPhone?: string; hostContacts: { name: string; phone?: string; memberType: string }[] }>(societyPath(user, path), payload); setVisitorResult(result); setSecurityEvents((previous) => [{ label: 'Visitor checked in', detail: result.visitorName, at: new Date().toISOString(), visitId: result.visitId }, ...previous]); return result; }, 'Visitor entry verified and recorded.')} onCreatePass={(payload) => performData(() => api.post<{ id: string; visitorName: string; validFrom: string; expiresAt: string; qrToken: string }>(societyPath(user, 'visitors/passes'), payload, true), 'Visitor pass created.')} onRevoke={(id) => perform(() => api.post(societyPath(user, `visitors/passes/${id}/revoke`)), 'Visitor pass revoked.', false)} onCheckout={(visitId) => perform(async () => { const result = await api.post<{ id: string; checkedOutAt: string }>(societyPath(user, `visitors/visits/${visitId}/checkout`)); setVisitorResult(null); setSecurityEvents((previous) => [{ label: 'Visitor checked out', detail: `Visit ${visitId.slice(0, 8)}`, at: result.checkedOutAt }, ...previous.map((event) => { if (event.visitId !== visitId) return event; const updated = { ...event }; delete updated.visitId; return updated; })]); return result; }, 'Visitor exit recorded.', false)} />}
@@ -338,7 +352,7 @@ function AnnouncementsPage({ items, loading, structure, canPublish, onSubmit }: 
   </>;
 }
 
-function ComplaintsPage({ user, items, loading, canManage, isResident, onSubmit }: { user: User; items: Complaint[]; loading: boolean; canManage: boolean; isResident: boolean; onSubmit: (path: string, payload: unknown, idempotent?: boolean) => Promise<boolean> }) {
+function ComplaintsPage({ user, items, loading, canManage, isResident, onSubmit }: { user: User; items: Complaint[]; loading: boolean; canManage: boolean; isResident: boolean; onSubmit: (path: string, payload: unknown, idempotent?: boolean, method?: 'POST' | 'PATCH') => Promise<boolean> }) {
   const [open, setOpen] = useState(false); const [selected, setSelected] = useState<Complaint | null>(null); const [detail, setDetail] = useState<Record<string, unknown> | null>(null); const [detailLoading, setDetailLoading] = useState(false);
   async function view(item: Complaint) { setSelected(item); setDetailLoading(true); try { setDetail(await api.get<Record<string, unknown>>(societyPath(user, `complaints/${item.id}`))); } catch { setDetail(null); } finally { setDetailLoading(false); } }
   return <><PageHeader eyebrow="COMMUNITY CARE" title="Complaints & requests" subtitle={canManage ? 'Review incoming concerns, update progress and keep residents informed.' : 'Raise a concern and follow its progress with your society team.'} action={isResident && <Button onClick={() => setOpen((value) => !value)}><Icon name="plus"/> Submit a complaint</Button>}/>
@@ -348,7 +362,7 @@ function ComplaintsPage({ user, items, loading, canManage, isResident, onSubmit 
   </>;
 }
 
-function ComplaintDetail({ selected, detail, canManage, isResident, onSubmit, onRefresh }: { selected: Complaint; detail: Record<string, unknown>; canManage: boolean; isResident: boolean; onSubmit: (path: string, payload: unknown, idempotent?: boolean) => Promise<boolean>; onRefresh: () => void }) {
+function ComplaintDetail({ selected, detail, canManage, isResident, onSubmit, onRefresh }: { selected: Complaint; detail: Record<string, unknown>; canManage: boolean; isResident: boolean; onSubmit: (path: string, payload: unknown, idempotent?: boolean, method?: 'POST' | 'PATCH') => Promise<boolean>; onRefresh: () => void }) {
   const [comment, setComment] = useState('');
   const complaint = (detail.complaint ?? {}) as Record<string, unknown>;
   const comments = Array.isArray(detail.comments) ? detail.comments as Record<string, unknown>[] : [];
@@ -360,7 +374,7 @@ function ComplaintDetail({ selected, detail, canManage, isResident, onSubmit, on
     <div className="detail-section"><h3>Progress history</h3>{history.length ? history.map((entry, index) => <div className="history-row" key={index}><span className="timeline-dot"/><div><strong>{String(entry.toStatus ?? entry.to_status ?? 'Updated').replaceAll('_', ' ')}</strong><small>{dateLabel(String(entry.changedAt ?? entry.changed_at ?? ''), true)}{entry.reason ? ` · ${String(entry.reason)}` : ''}</small></div></div>) : <p className="muted">No status updates yet.</p>}</div>
     <div className="detail-section"><h3>Comments</h3>{comments.length ? comments.map((entry, index) => <div className="comment-row" key={String(entry.id ?? index)}><p>{String(entry.body ?? '')}</p><small>{String(entry.visibility ?? 'resident') === 'internal' ? 'Management only' : 'Resident visible'} · {dateLabel(String(entry.createdAt ?? ''), true)}</small></div>) : <p className="muted">No comments yet.</p>}</div>
     <form className="comment-form" onSubmit={async (event) => { event.preventDefault(); const ok = await onSubmit(`complaints/${selected.id}/comments`, { body: comment, internal: false }); if (ok) { setComment(''); onRefresh(); } }}><Field label="Add a comment"><TextArea value={comment} onChange={(event) => setComment(event.target.value)} maxLength={10000} rows={2} required placeholder="Share a relevant update…"/></Field><Button type="submit">Post comment</Button></form>
-    {canManage && <div className="detail-actions-grid"><form onSubmit={async (event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const ok = await onSubmit(`complaints/${selected.id}/status`, { status: data.get('status'), ...(data.get('reason') ? { reason: data.get('reason') } : {}) }); if (ok) onRefresh(); }}><Field label="Update status"><Select name="status" defaultValue={status === 'resolved' ? 'closed' : 'in_progress'}><option value="assigned">Assigned</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></Select></Field><Field label="Optional resolution note"><TextInput name="reason" maxLength={1000}/></Field><Button type="submit">Save status</Button></form><form onSubmit={async (event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const ok = await onSubmit(`complaints/${selected.id}/assignment`, { assigneeMembershipId: data.get('assigneeMembershipId') }); if (ok) onRefresh(); }}><Field label="Assignee membership ID" hint="The API currently requires an active same-society membership ID; staff directory selection is coming soon."><TextInput name="assigneeMembershipId" required placeholder="UUID"/></Field><Button kind="secondary" type="submit">Assign complaint</Button></form></div>}
+    {canManage && <div className="detail-actions-grid"><form onSubmit={async (event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const ok = await onSubmit(`complaints/${selected.id}/status`, { status: data.get('status'), ...(data.get('reason') ? { reason: data.get('reason') } : {}) }, false, 'PATCH'); if (ok) onRefresh(); }}><Field label="Update status"><Select name="status" defaultValue={status === 'resolved' ? 'closed' : 'in_progress'}><option value="assigned">Assigned</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></Select></Field><Field label="Optional resolution note"><TextInput name="reason" maxLength={1000}/></Field><Button type="submit">Save status</Button></form><form onSubmit={async (event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const ok = await onSubmit(`complaints/${selected.id}/assignment`, { assigneeMembershipId: data.get('assigneeMembershipId') }); if (ok) onRefresh(); }}><Field label="Assignee membership ID" hint="The API currently requires an active same-society membership ID; staff directory selection is coming soon."><TextInput name="assigneeMembershipId" required placeholder="UUID"/></Field><Button kind="secondary" type="submit">Assign complaint</Button></form></div>}
     {isResident && status === 'resolved' && <div className="detail-actions-grid"><form onSubmit={async (event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const ok = await onSubmit(`complaints/${selected.id}/reopen`, { reason: data.get('reason') }); if (ok) onRefresh(); }}><Field label="Reopen reason"><TextInput name="reason" maxLength={1000}/></Field><Button kind="secondary" type="submit">Reopen complaint</Button></form><form onSubmit={async (event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const ok = await onSubmit(`complaints/${selected.id}/feedback`, { rating: Number(data.get('rating')), comment: data.get('comment') }); if (ok) onRefresh(); }}><Field label="Resolution rating"><Select name="rating"><option value="5">5 · Excellent</option><option value="4">4 · Good</option><option value="3">3 · Fair</option><option value="2">2 · Poor</option><option value="1">1 · Not resolved</option></Select></Field><Field label="Optional feedback"><TextInput name="comment" maxLength={2000}/></Field><Button kind="secondary" type="submit">Send feedback</Button></form></div>}
   </div>;
 }

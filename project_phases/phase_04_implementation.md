@@ -181,3 +181,15 @@ It creates early working software, exposes integration and usability problems so
 ### 2026-11-29 - GitHub baseline preparation
 
 Created an independent project Git boundary, expanded confidentiality exclusions and refreshed the public README. Existing application work is being recorded as one baseline commit with an accurate message. The original chat document and local credentials remain on the workstation. This repository preparation does not complete Phase 4 or change the scope of verified functionality.
+
+### 2026-11-29 - Complaint status HTTP method correction
+
+The manager form used POST where the API exposes PATCH, causing a 404. Added an explicit method argument to complaint mutations and corrected only the status action. A browser regression verified tenant submission, manager resolution and resident-visible status/history after refresh. Existing backend permissions and history projections remain intact. Phase 4 remains in progress.
+
+### 2026-11-30 - Local startup recovery
+
+An existing SocSync backend occupied port 4000, causing a second npm run dev invocation to fail and shut down its frontend. Stopped the verified older project API process and restarted the combined command. Verified frontend HTTP 200 and healthy database/Valkey readiness. No application code or stored data changed; this was runtime recovery.
+
+### 2026-12-01 - People & Access account lifecycle
+
+Implemented and verified the manager account lifecycle against the local PostgreSQL/Valkey services. Manager can create eligible society accounts, share a one-time password setup link, edit eligible role/unit assignments, suspend/reactivate access, issue reset links, and end access while retaining records. Manager accounts, existing email identities and property ownership are protected. Auth version checks revoke prior sessions across lifecycle changes. Browser/API tests passed; see `docs/requirements/PEOPLE_ACCESS.md` and the updated verification report. Remaining production invitation delivery and succession process are future work. Phase 4 remains in progress.

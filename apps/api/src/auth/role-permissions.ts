@@ -9,6 +9,7 @@ export const demoRoles = [
 
 export const demoRolePermissions: Record<(typeof demoRoles)[number]['code'], readonly string[]> = {
   manager: [
+    'people.manage',
     'society.read', 'society.structure.manage', 'household.read', 'household.member.add',
     'announcement.read', 'announcement.create', 'complaint.submit', 'complaint.read',
     'complaint.manage', 'work_order.read', 'work_order.manage', 'finance.summary.read',

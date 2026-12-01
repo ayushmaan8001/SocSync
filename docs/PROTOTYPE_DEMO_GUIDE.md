@@ -65,3 +65,17 @@ Use either `lakeview-residency` or `cedar-gardens` as `{society-slug}`. Sign in 
 - Fee values are not payments. No bank, UPI, payment-gateway or utility integration is active.
 - This demo is not a production release, an accounting system, a security certification or a DPDP compliance demonstration.
 - See [the verification report](testing/PROTOTYPE_TEST_REPORT.md) and [known limitations](testing/KNOWN_LIMITATIONS.md) before interpreting any behavior.
+
+## Restarting from Windows Command Prompt
+
+Open Docker Desktop, then run:
+
+```bat
+cd /d D:\SocSync
+docker compose up -d
+npm run dev
+```
+
+Wait for the initial API build and frontend startup, then open http://localhost:3000. Keep that terminal open. Use Ctrl+C to stop the app before starting it again. If startup reports EADDRINUSE on port 4000 or 3000, another development instance is already running; stop it in its original terminal. Do not start several copies of npm run dev. A backend startup failure also stops the frontend in the combined workspace runner.
+
+People & Access is available to the manager account from the People & access navigation item. Newly created people choose their own password using the one-time setup link the manager copies and privately shares. No email or SMS is sent. The endpoint protection, session revocation and token handling were exercised against the seeded local services; see the requirements and test report for coverage limits.

@@ -234,3 +234,7 @@ This is a documentation-based compatibility review. No packages were installed a
 
 
 
+
+## People & Access checkpoint (2026-12-01)
+
+Manager account creation, password setup and society access lifecycle are now implemented. Setup links are generated locally and must be shared privately; no email/SMS is sent. The live manager security flow and password/session protections passed; see [PEOPLE_ACCESS.md](requirements/PEOPLE_ACCESS.md) and the verification report. Production identity proof and management succession are not included.
